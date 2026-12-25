@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local ImageGen</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0d;--node:#1b1b1f;--node2:#29292f;--field:#121215;--line:#3a3a42;--ink:#ececf0;--mute:#a0a0ac;
+--accent:#f2b84b;--ok:#4bb38a;--err:#f0837a;--gold:#211d10;--goldline:#4a3f1c;--goldink:#cdbb80;--green:#12231a;--greenline:#25513a;--wire:#80808e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--node2);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer}
+button:hover:not(:disabled){border-color:#6a6a76}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input:not([type=radio]),select,textarea{width:100%;min-width:0;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:9px 18px;background:#111114;border-bottom:1px solid var(--line);z-index:5}
+header h1{font-size:15px;margin:0}
+nav{display:flex;gap:4px}nav button{background:none;border-color:transparent;color:var(--mute)}nav button[aria-current=true]{background:var(--node2);color:var(--ink)}
+#status{margin-left:auto;color:var(--mute);font-size:13px}#status i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--err);margin-right:7px}#status.on i{background:var(--ok)}
+
+#board{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab;touch-action:none;background-image:radial-gradient(#26262c 1px,transparent 1px);background-size:22px 22px}
+#board.pan{cursor:grabbing}#board.over{box-shadow:inset 0 0 0 2px var(--accent)}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#wires path{fill:none;stroke:var(--wire);stroke-width:1.5}#wires circle{fill:var(--bg);stroke:var(--wire);stroke-width:1.5}
+#wires.busy path{stroke:var(--accent);stroke-dasharray:6 5;animation:flow .6s linear infinite}@keyframes flow{to{stroke-dashoffset:-11}}
+.block{position:absolute;cursor:default}
+.block>h2{margin:0 0 7px 3px;font-size:18px;font-weight:600;cursor:move;touch-action:none;user-select:none}
+.panel{background:var(--node);border:1px solid var(--line);border-radius:12px;padding:13px;display:grid;gap:10px;box-shadow:0 6px 22px #0006}
+.gold{background:var(--gold);border-color:var(--goldline)}.green{background:var(--green);border-color:var(--greenline)}
+#bPrompt,#bImages{width:340px}#bModel{width:300px}#bResult{width:430px}
+textarea{display:block;min-height:120px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips button{font-size:12px;padding:2px 8px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.field{display:grid;gap:4px;font-size:12px;color:var(--mute)}.field>*{font-size:14px;color:var(--ink)}.field>span{font-size:12px;color:var(--mute)}
+#images{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.img{position:relative;background:var(--node);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.img img{display:block;width:100%;height:140px;object-fit:contain;background:#eee}
+.img input{border:0;border-radius:0;font-size:12px;padding:6px 8px}
+.img b{position:absolute;left:6px;top:6px;background:#000c;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600}
+.img button{position:absolute;right:5px;top:5px;padding:0;width:26px;height:26px;border-radius:50%;background:#000c}
+#add{border:1.5px dashed #6b5e2e;background:#17140a;color:var(--goldink);padding:16px 10px}
+.note{margin:0;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}.gold .note{color:var(--goldink)}.err{color:var(--err)}
+#models{display:grid;gap:6px;max-height:270px;overflow:auto}
+.model{display:grid;grid-template-columns:auto 1fr;gap:2px 9px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);cursor:pointer}
+.model:has(:checked){border-color:var(--accent)}.model input{accent-color:var(--accent);margin:4px 0 0}.model span{overflow-wrap:anywhere}.model small{grid-column:2;color:var(--mute);font-size:12px}.model.off{cursor:default}.model.off span{color:var(--mute)}
+.seg{display:flex;gap:5px}.seg button{flex:1}.seg button[aria-pressed=true]{background:var(--ink);color:#1a1a1e}
+#go{background:var(--accent);border-color:var(--accent);color:#1a1405;font-weight:650;padding:10px}
+#steps:disabled{opacity:.6}
+#go.stop{background:none;color:var(--err);border-color:var(--err)}
+progress{width:100%;height:7px;accent-color:var(--ok)}
+.cards{display:grid;gap:11px;grid-template-columns:1fr}.cards.many{grid-template-columns:1fr 1fr}
+.card{background:#0c1a12;border:1px solid var(--greenline);border-radius:9px;overflow:hidden;min-width:0}
+.card img{display:block;width:100%;max-height:460px;object-fit:contain;cursor:zoom-in}
+.card p{margin:0;padding:7px 9px 0;font-size:12px;color:#9fcbb3;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:5px;padding:8px}.acts button{font-size:12px;padding:4px 8px}
+.empty{padding:90px 20px;text-align:center;color:#8fbfa5}
+#zoomer{position:absolute;right:14px;bottom:14px;display:flex;gap:5px}
+.page{flex:1;overflow:auto;padding:22px}#library>*{max-width:980px}#library h2{font-size:16px;margin:28px 0 4px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.tools input{flex:1 1 220px;width:auto}.tools select{width:auto;flex:0 1 180px}
+.item{display:grid;grid-template-columns:1fr auto;gap:3px 14px;align-items:center;padding:11px 2px;border-top:1px solid var(--line)}.item>div{min-width:0}.item b{font-weight:600;overflow-wrap:anywhere}.item.off b{color:var(--mute)}.item .why{color:var(--accent)}.item .acts{padding:0;justify-content:flex-end}
+#gallery .cards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+dialog{background:#111114;border:1px solid var(--line);border-radius:10px;padding:10px}dialog::backdrop{background:#000c}dialog img{display:block;max-width:90vw;max-height:82vh;margin-bottom:8px}
+@media(max-width:800px){#board{overflow:auto;touch-action:auto;cursor:default}#world{position:relative;transform:none!important;display:grid;gap:20px;padding:16px 14px}.block{position:static;width:auto!important}.block>h2{cursor:default;touch-action:auto}#wires,#zoomer{display:none}#status{margin-left:0}}
+@media(prefers-reduced-motion:reduce){#wires.busy path{animation:none}}
+</style>
+</head>
+<body>
+<header><h1>Local ImageGen</h1><nav><button data-tab="board" data-t="tabBoard"></button><button data-tab="library" data-t="tabModels"></button><button data-tab="gallery" data-t="tabGallery"></button></nav><span id="status" role="status"><i></i><span></span></span></header>
+
+<main id="board">
+  <div id="world">
+    <svg id="wires" aria-hidden="true"></svg>
+    <section class="block" id="bPrompt"><h2 data-t="prompt"></h2><div class="panel">
+      <textarea id="prompt" data-l="prompt" data-p="promptHint"></textarea>
+      <div class="chips" id="chips"></div>
+      <div class="row"><select id="templates" data-l="templates"></select><select id="history" data-l="history"></select></div>
+    </div></section>
+    <section class="block" id="bImages"><h2 data-t="images"></h2><div class="panel gold">
+      <div id="images"></div>
+      <button id="add"></button><input type="file" id="file" accept="image/*" multiple hidden>
+      <p class="note" id="imagesNote"></p>
+    </div></section>
+    <section class="block" id="bModel"><h2 data-t="model"></h2><div class="panel">
+      <div id="models" role="radiogroup" data-l="model"></div>
+      <button id="openLibrary" data-t="allModels"></button>
+      <label class="field"><span data-t="size"></span><select id="size"></select></label>
+      <div class="row">
+        <label class="field"><span data-t="steps"></span><input id="steps" type="number" min="1" max="150"></label>
+        <label class="field"><span data-t="seed"></span><input id="seed" type="number" min="0" max="4294967295" data-p="random"></label>
+      </div>
+      <div class="field"><span data-t="variants"></span><div class="seg" id="variants"></div></div>
+      <button id="go"></button>
+      <progress id="bar" max="1" value="0" hidden></progress>
+      <p class="note" id="message" role="status"></p>
+    </div></section>
+    <section class="block" id="bResult"><h2 data-t="result"></h2><div class="panel green"><div id="results"></div></div></section>
+  </div>
+  <div id="zoomer"><button id="zoomOut" data-l="zoomOut">−</button><button id="zoomIn" data-l="zoomIn">+</button><button id="fit" data-t="fit"></button></div>
+</main>
+<main id="library" class="page" hidden>
+  <div class="tools"><input id="search" type="search" data-p="search" data-l="search"><select id="kind" data-l="kindAll"></select><select id="family" data-l="familyAll"></select><button id="rescan"></button></div>
+  <p class="note" id="scanNote" role="status"></p>
+  <div id="found"></div>
+  <h2 data-t="folders"></h2><p class="note" data-t="foldersHint"></p>
+  <div id="folders"></div>
+  <form class="tools" id="folderForm"><input id="folder" data-p="folderPath" data-l="folderPath"><button data-t="folderAdd"></button></form>
+  <p class="note err" id="folderError" role="alert"></p>
+</main>
+<main id="gallery" class="page" hidden><div id="galleryItems"></div></main>
+<dialog id="viewer"><img alt=""><button data-t="close"></button></dialog>
+<script src="app.js"></script>
+</body>
+</html>

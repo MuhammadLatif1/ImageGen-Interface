@@ -12,20 +12,29 @@ Current state: a working prototype (FastAPI backend + vanilla JS frontend) that 
 
 ```
 backend/app.py            FastAPI server, job queue, API (/api/generate, /api/jobs, /api/gallery, /api/status)
-backend/comfy_engine.py   ComfyUI client: picks a workflow from workflows/*.json, injects prompt/images/seed/steps/size
-backend/engine.py         BaseEngine, MockEngine (no GPU), optional diffusers engine, make_engine()
+backend/comfy_engine.py   ComfyUI client: models = templated files found on disk + each workflows/*.json
+backend/comfy_graph.py    finds and fills prompt/image/seed/steps/size nodes in API-format workflows
+backend/library.py        model scanner (ComfyUI, A1111, Ollama, LM Studio, HF cache, custom folders), settings
+backend/headers.py        GGUF/safetensors header readers and family detection
+backend/templates.py      template registry: picks companion files, builds the graph for a found model
+backend/desktop.py        installed-app entry: native window, single instance, --selftest, --windowtest
+backend/jobs.py           single-worker job queue, results and gallery on disk
+backend/config.py         settings: defaults < config.json < user config; IMAGEGEN_* env vars (TRYON_* aliases)
+backend/engine.py         BaseEngine, MockEngine (no GPU), make_engine()
 frontend/index.html       UI shell + CSS
 frontend/app.js           UI logic, node link drawing, DEMO mode (window.DEMO_MODE)
-workflows/                ComfyUI API-format workflows (user-provided, not committed except examples)
+workflows/                user-provided ComfyUI API-format workflows (not committed)
+workflows/templates/      built-in <family>/manifest.json + workflow.json
 outputs/                  generated images (gitignored)
 config.json               settings
+packaging/                PyInstaller spec, Inno Setup script, icon generator (built by .github/workflows/windows.yml)
 install.bat / run.bat / run_mock.bat   Windows helpers for the prototype
 ```
 
 ## Environment you are running in (important)
 
 Cloud sessions run on **Linux with no GPU and no Windows**. Therefore:
-- Always develop and test against the **mock engine**: `TRYON_MOCK=1 TRYON_NO_BROWSER=1 python backend/app.py` (serves on http://127.0.0.1:7860).
+- Always develop and test against the **mock engine**: `IMAGEGEN_MOCK=1 IMAGEGEN_NO_BROWSER=1 python backend/app.py` (serves on http://127.0.0.1:7860).
 - Test model discovery with **fixture directories** you create in tests (fake `.gguf`/`.safetensors` headers, fake Ollama/LM Studio/ComfyUI folder trees). Never assume real models exist.
 - The Windows `.exe`/installer is built by **GitHub Actions on `windows-latest`**, not locally. Iterate by reading Actions logs.
 - You cannot verify real GPU generation. Say so clearly in PR descriptions and list what the user must test on their PC (`docs/WINDOWS_TEST_CHECKLIST.md`).
@@ -33,8 +42,8 @@ Cloud sessions run on **Linux with no GPU and no Windows**. Therefore:
 ## Commands
 
 - Install deps: `pip install -r requirements.txt` (add `pytest` for tests)
-- Run (mock): `TRYON_MOCK=1 TRYON_NO_BROWSER=1 python backend/app.py`
-- Tests: `pytest -q` (create `tests/` as part of the work; keep it fast and GPU-free)
+- Run (mock): `IMAGEGEN_MOCK=1 IMAGEGEN_NO_BROWSER=1 python backend/app.py`
+- Tests: `pytest -q` (keep it fast and GPU-free)
 - JS syntax check: `node --check frontend/app.js`
 - Do not kill the server with `pkill -f backend/app.py` from inside the same shell command line (it matches itself); kill by PID.
 
