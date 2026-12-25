@@ -17,6 +17,7 @@ backend/workflow.py       finds and fills prompt/image/seed/steps/size nodes in 
 backend/library.py        model scanner (ComfyUI, A1111, Ollama, LM Studio, HF cache, custom folders), settings
 backend/headers.py        GGUF/safetensors header readers and family detection
 backend/templates.py      template registry: picks companion files, builds the graph for a found model
+backend/desktop.py        installed-app entry: native window, single instance, --selftest, --windowtest
 backend/jobs.py           single-worker job queue, results and gallery on disk
 backend/config.py         settings: defaults < config.json < user config; IMAGEGEN_* env vars (TRYON_* aliases)
 backend/engine.py         BaseEngine, MockEngine (no GPU), make_engine()
@@ -26,6 +27,7 @@ workflows/                user-provided ComfyUI API-format workflows (not commit
 workflows/templates/      built-in <family>/manifest.json + workflow.json
 outputs/                  generated images (gitignored)
 config.json               settings
+packaging/                PyInstaller spec, Inno Setup script, icon generator (built by .github/workflows/windows.yml)
 install.bat / run.bat / run_mock.bat   Windows helpers for the prototype
 ```
 

@@ -4,11 +4,30 @@ Kompyuteringizdagi AI modellar bilan rasm yaratish va tahrirlash uchun lokal das
 
 > Haqiqiy ComfyUI va videokarta bilan hali sinalmagan. Tekshirish tartibi: [docs/WINDOWS_TEST_CHECKLIST.md](docs/WINDOWS_TEST_CHECKLIST.md).
 
-## Ishga tushirish (Windows)
+## O'rnatish (Windows)
+
+1. `LocalImageGen-Setup.exe` ni ishga tushiring. Administrator huquqi va Python kerak emas.
+2. Rasm yaratish uchun ComfyUI alohida o'rnatilgan va ishlab turgan bo'lishi kerak.
+3. Start menyusidan **Local ImageGen** ni oching.
+
+O'rnatuvchi raqamli imzolanmagan, shuning uchun Windows SmartScreen ogohlantirishi yoki antivirus shubhalanishi mumkin.
+
+| Nima | Qayerda |
+|---|---|
+| Yaratilgan rasmlar | `Pictures\LocalImageGen` |
+| Sozlamalar, loglar, `workflows` | `%APPDATA%\LocalImageGen` |
+
+Dastur o'chirilganda bu papkalar saqlanib qoladi. WebView2 bo'lmasa, dastur oddiy brauzerda ochiladi va sahifa yopilgach taxminan 5 daqiqada to'xtaydi.
+
+### O'rnatuvchini olish
+
+Har bir o'zgarishda GitHub Actions'dagi **Windows installer** ishi uni yig'adi (Artifacts bo'limi, 90 kun saqlanadi). `v0.1.0` kabi teg qo'yilsa, u Releases sahifasiga chiqadi.
+
+### Manba kodidan ishga tushirish
 
 1. Python 3.10-3.12 o'rnating va `install.bat` ni bir marta ishga tushiring.
 2. Faqat interfeysni ko'rish uchun `run_mock.bat` ni oching (rasmlar soxta).
-3. Haqiqiy ishlatish uchun ComfyUI ni ishga tushiring, keyin `run.bat` ni oching.
+3. Haqiqiy ishlatish uchun ComfyUI ni yoqing, keyin `run.bat` ni oching.
 
 ## Modellar
 
@@ -52,7 +71,7 @@ Prompt, rasm, seed, qadam va o'lcham bloklari avtomatik topiladi. Xato topilsa, 
 | `IMAGEGEN_MOCK=1` | GPU va ComfyUI siz soxta rasmlar (eski nomi `TRYON_MOCK` ham ishlaydi) |
 | `IMAGEGEN_NO_BROWSER=1` | Brauzerni avtomatik ochmaslik (eski nomi `TRYON_NO_BROWSER`) |
 
-Natijalar `outputs/` papkasida saqlanadi.
+Manba kodidan ishga tushirilganda natijalar `outputs/` papkasida, `workflows` esa loyiha papkasida turadi.
 
 ## Ishlab chiqish
 
