@@ -9,7 +9,7 @@ from PIL import Image
 
 from comfy_engine import ComfyEngine
 from engine import EngineError, GenRequest, JobCancelled
-from test_workflow import EDIT, SDXL
+from test_comfy_graph import EDIT, SDXL
 
 
 class Fake(ThreadingHTTPServer):

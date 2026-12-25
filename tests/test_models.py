@@ -6,8 +6,8 @@ import time
 
 import pytest
 
+import comfy_graph
 import templates
-import workflow
 from comfy_engine import ComfyEngine
 from engine import EngineError
 from headers import identify
@@ -199,7 +199,7 @@ def graph(lib, name, images, edit=True, prompt="Put image 2 next to <image1>, no
     plan, reason = templates.plan(item, lib.items)
     assert reason is None
     wf = templates.build(plan, edit)
-    return workflow.fill(wf, templates.tag_images(prompt, plan, images), ["i.png"] * images, 5, 33, 1024, 768)
+    return comfy_graph.fill(wf, templates.tag_images(prompt, plan, images), ["i.png"] * images, 5, 33, 1024, 768)
 
 
 def test_qwen_edit_follows_official_graph(qwen, make_library):

@@ -10,7 +10,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-import workflow
+import comfy_graph
 from config import ROOT
 
 PREFIX = "file:"
@@ -24,7 +24,7 @@ def registry() -> dict[str, dict]:
     for path in sorted((ROOT / "workflows" / "templates").glob("*/manifest.json")):
         manifest = json.loads(path.read_text(encoding="utf-8"))
         graph = json.loads(path.with_name("workflow.json").read_text(encoding="utf-8"))
-        entry = {"manifest": manifest, "workflow": graph, "images": workflow.image_range(graph)}
+        entry = {"manifest": manifest, "workflow": graph, "images": comfy_graph.image_range(graph)}
         found.update(dict.fromkeys(manifest["families"], entry))
     return found
 

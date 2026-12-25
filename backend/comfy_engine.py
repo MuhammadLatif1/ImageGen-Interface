@@ -12,8 +12,8 @@ import httpx
 import websocket
 from PIL import Image
 
+import comfy_graph
 import templates
-import workflow
 from engine import BaseEngine, EngineError, GenRequest, JobCancelled
 
 
@@ -43,7 +43,7 @@ class ComfyEngine(BaseEngine):
             wf = json.loads(path.read_text(encoding="utf-8-sig"))
         except (OSError, ValueError) as err:
             raise EngineError("workflow_invalid", str(err)) from err
-        workflow.validate(wf)
+        comfy_graph.validate(wf)
         return wf
 
     def _found(self) -> list[dict]:
@@ -53,7 +53,7 @@ class ComfyEngine(BaseEngine):
         used = {}
         for path in self.dir.glob("*.json"):
             try:
-                names = workflow.file_names(self._load(path.stem))
+                names = comfy_graph.file_names(self._load(path.stem))
             except EngineError:
                 continue
             for name in names:
@@ -73,7 +73,7 @@ class ComfyEngine(BaseEngine):
         for path in sorted(self.dir.glob("*.json")):
             info = {"id": path.stem, "name": path.stem, "min_images": 0, "max_images": 0, "error": None}
             try:
-                info["min_images"], info["max_images"] = workflow.image_range(self._load(path.stem))
+                info["min_images"], info["max_images"] = comfy_graph.image_range(self._load(path.stem))
             except EngineError as err:
                 info["error"] = err.as_dict()
             found.append(info)
@@ -116,7 +116,7 @@ class ComfyEngine(BaseEngine):
         prompt = templates.tag_images(req.prompt, plan, len(req.images))
         self._free_previous(req.model)
         names = [self._upload(img if keep_size else _shrink(img, self.max_side)) for img in req.images]
-        graph = workflow.fill(wf, prompt, names, req.seed, req.steps, req.width, req.height)
+        graph = comfy_graph.fill(wf, prompt, names, req.seed, req.steps, req.width, req.height)
         sock = self._connect()
         try:
             res = self.http.post("/prompt", json={"prompt": graph, "client_id": self.client_id})

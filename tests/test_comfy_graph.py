@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-import workflow
+import comfy_graph
 from config import ROOT
 from engine import EngineError
 
@@ -30,7 +30,7 @@ EDIT = {
 
 
 def fill(wf, images=()):
-    return workflow.fill(wf, "new", list(images), 99, 30, 768, 1024)
+    return comfy_graph.fill(wf, "new", list(images), 99, 30, 768, 1024)
 
 
 def test_fills_text_to_image():
@@ -53,13 +53,13 @@ def test_unused_images_are_pruned():
     out = fill(EDIT, ["a"])
     assert not {"2", "3", "10"} & set(out)
     assert set(out["4"]["inputs"]) == {"prompt", "clip", "image1"}
-    assert workflow.image_range(EDIT) == (0, 3)
+    assert comfy_graph.image_range(EDIT) == (0, 3)
 
 
 def test_required_image_is_reported():
     wf = copy.deepcopy(EDIT)
     wf["6"] = node("VAEEncode", pixels=["1", 0])
-    assert workflow.image_range(wf) == (1, 3)
+    assert comfy_graph.image_range(wf) == (1, 3)
     with pytest.raises(EngineError, match="too_few_images"):
         fill(wf)
     with pytest.raises(EngineError, match="too_many_images"):

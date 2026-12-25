@@ -13,7 +13,7 @@ Current state: a working prototype (FastAPI backend + vanilla JS frontend) that 
 ```
 backend/app.py            FastAPI server, job queue, API (/api/generate, /api/jobs, /api/gallery, /api/status)
 backend/comfy_engine.py   ComfyUI client: models = templated files found on disk + each workflows/*.json
-backend/workflow.py       finds and fills prompt/image/seed/steps/size nodes in API-format workflows
+backend/comfy_graph.py    finds and fills prompt/image/seed/steps/size nodes in API-format workflows
 backend/library.py        model scanner (ComfyUI, A1111, Ollama, LM Studio, HF cache, custom folders), settings
 backend/headers.py        GGUF/safetensors header readers and family detection
 backend/templates.py      template registry: picks companion files, builds the graph for a found model
