@@ -1,0 +1,9 @@
+{
+  "model": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": ""}},
+  "positive": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["model", 1]}, "_meta": {"title": "PROMPT"}},
+  "negative": {"class_type": "CLIPTextEncode", "inputs": {"text": "blurry, low quality", "clip": ["model", 1]}},
+  "latent": {"class_type": "EmptyLatentImage", "inputs": {"width": 1024, "height": 1024, "batch_size": 1}, "_meta": {"title": "SIZE"}},
+  "sample": {"class_type": "KSampler", "inputs": {"model": ["model", 0], "positive": ["positive", 0], "negative": ["negative", 0], "latent_image": ["latent", 0], "seed": 0, "steps": 30, "cfg": 7.0, "sampler_name": "dpmpp_2m", "scheduler": "karras", "denoise": 1.0}},
+  "decode": {"class_type": "VAEDecode", "inputs": {"samples": ["sample", 0], "vae": ["model", 2]}},
+  "save": {"class_type": "SaveImage", "inputs": {"filename_prefix": "imagegen", "images": ["decode", 0]}}
+}

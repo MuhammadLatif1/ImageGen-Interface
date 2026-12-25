@@ -49,6 +49,7 @@ textarea{display:block;min-height:120px;resize:vertical}
 .model:has(:checked){border-color:var(--accent)}.model input{accent-color:var(--accent);margin:4px 0 0}.model span{overflow-wrap:anywhere}.model small{grid-column:2;color:var(--mute);font-size:12px}.model.off{cursor:default}.model.off span{color:var(--mute)}
 .seg{display:flex;gap:5px}.seg button{flex:1}.seg button[aria-pressed=true]{background:var(--ink);color:#1a1a1e}
 #go{background:var(--accent);border-color:var(--accent);color:#1a1405;font-weight:650;padding:10px}
+#steps:disabled{opacity:.6}
 #go.stop{background:none;color:var(--err);border-color:var(--err)}
 progress{width:100%;height:7px;accent-color:var(--ok)}
 .cards{display:grid;gap:11px;grid-template-columns:1fr}.cards.many{grid-template-columns:1fr 1fr}
@@ -58,14 +59,17 @@ progress{width:100%;height:7px;accent-color:var(--ok)}
 .acts{display:flex;flex-wrap:wrap;gap:5px;padding:8px}.acts button{font-size:12px;padding:4px 8px}
 .empty{padding:90px 20px;text-align:center;color:#8fbfa5}
 #zoomer{position:absolute;right:14px;bottom:14px;display:flex;gap:5px}
-#gallery{flex:1;overflow:auto;padding:22px}#gallery .cards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.page{flex:1;overflow:auto;padding:22px}#library>*{max-width:980px}#library h2{font-size:16px;margin:28px 0 4px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.tools input{flex:1 1 220px;width:auto}.tools select{width:auto;flex:0 1 180px}
+.item{display:grid;grid-template-columns:1fr auto;gap:3px 14px;align-items:center;padding:11px 2px;border-top:1px solid var(--line)}.item>div{min-width:0}.item b{font-weight:600;overflow-wrap:anywhere}.item.off b{color:var(--mute)}.item .why{color:var(--accent)}.item .acts{padding:0;justify-content:flex-end}
+#gallery .cards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 dialog{background:#111114;border:1px solid var(--line);border-radius:10px;padding:10px}dialog::backdrop{background:#000c}dialog img{display:block;max-width:90vw;max-height:82vh;margin-bottom:8px}
 @media(max-width:800px){#board{overflow:auto;touch-action:auto;cursor:default}#world{position:relative;transform:none!important;display:grid;gap:20px;padding:16px 14px}.block{position:static;width:auto!important}.block>h2{cursor:default;touch-action:auto}#wires,#zoomer{display:none}#status{margin-left:0}}
 @media(prefers-reduced-motion:reduce){#wires.busy path{animation:none}}
 </style>
 </head>
 <body>
-<header><h1>Local ImageGen</h1><nav><button data-tab="board" data-t="tabBoard"></button><button data-tab="gallery" data-t="tabGallery"></button></nav><span id="status" role="status"><i></i><span></span></span></header>
+<header><h1>Local ImageGen</h1><nav><button data-tab="board" data-t="tabBoard"></button><button data-tab="library" data-t="tabModels"></button><button data-tab="gallery" data-t="tabGallery"></button></nav><span id="status" role="status"><i></i><span></span></span></header>
 
 <main id="board">
   <div id="world">
@@ -82,6 +86,7 @@ dialog{background:#111114;border:1px solid var(--line);border-radius:10px;paddin
     </div></section>
     <section class="block" id="bModel"><h2 data-t="model"></h2><div class="panel">
       <div id="models" role="radiogroup" data-l="model"></div>
+      <button id="openLibrary" data-t="allModels"></button>
       <label class="field"><span data-t="size"></span><select id="size"></select></label>
       <div class="row">
         <label class="field"><span data-t="steps"></span><input id="steps" type="number" min="1" max="150"></label>
@@ -96,7 +101,16 @@ dialog{background:#111114;border:1px solid var(--line);border-radius:10px;paddin
   </div>
   <div id="zoomer"><button id="zoomOut" data-l="zoomOut">−</button><button id="zoomIn" data-l="zoomIn">+</button><button id="fit" data-t="fit"></button></div>
 </main>
-<main id="gallery" hidden><div id="galleryItems"></div></main>
+<main id="library" class="page" hidden>
+  <div class="tools"><input id="search" type="search" data-p="search" data-l="search"><select id="kind" data-l="kindAll"></select><select id="family" data-l="familyAll"></select><button id="rescan"></button></div>
+  <p class="note" id="scanNote" role="status"></p>
+  <div id="found"></div>
+  <h2 data-t="folders"></h2><p class="note" data-t="foldersHint"></p>
+  <div id="folders"></div>
+  <form class="tools" id="folderForm"><input id="folder" data-p="folderPath" data-l="folderPath"><button data-t="folderAdd"></button></form>
+  <p class="note err" id="folderError" role="alert"></p>
+</main>
+<main id="gallery" class="page" hidden><div id="galleryItems"></div></main>
 <dialog id="viewer"><img alt=""><button data-t="close"></button></dialog>
 <script src="app.js"></script>
 </body>

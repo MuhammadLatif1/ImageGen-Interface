@@ -10,21 +10,42 @@ Kompyuteringizdagi AI modellar bilan rasm yaratish va tahrirlash uchun lokal das
 2. Faqat interfeysni ko'rish uchun `run_mock.bat` ni oching (rasmlar soxta).
 3. Haqiqiy ishlatish uchun ComfyUI ni ishga tushiring, keyin `run.bat` ni oching.
 
-## Model qo'shish
+## Modellar
 
-Bir nechta model o'rnatib, ular orasidan bittasini tanlab ishlatasiz. Har bir model uchun bitta workflow fayli kerak:
+Dastur birinchi ochilishda kompyuterdagi modellarni o'zi qidiradi: ComfyUI, Automatic1111/Forge, Ollama, LM Studio, Hugging Face keshi va siz qo'shgan papkalar. Faqat fayl sarlavhasi o'qiladi, hech narsa yuklab olinmaydi. **Modellar** oynasida nima topilgani va biror model nega ishlamasligi yozilgan. Ro'yxatdan bittasini tanlaysiz.
 
-1. Model fayllarini ComfyUI papkasiga qo'ying va workflow ComfyUI ning o'zida ishlashini tekshiring.
-2. ComfyUI da workflowni **Export (API)** orqali saqlang.
-3. Faylni model nomi bilan `workflows/` papkasiga qo'ying, masalan `Qwen-Image.json`. U bir necha soniyada ro'yxatda chiqadi.
+Workflow faylisiz ishlaydigan modellar:
 
-Prompt, rasmlar, seed, qadamlar va o'lcham bloklari avtomatik topiladi. Xato topilsa, ComfyUI da blok sarlavhasini o'zgartiring: `PROMPT`, `IMG1` ... `IMG10`, `SIZE`. Ishlatilmagan rasm bloklari workflowdan olib tashlanadi.
+| Model | Rasmlar | Qadamlar |
+|---|---|---|
+| Qwen-Image-2.1 | 0-10 | 40 |
+| Qwen-Image-2.1-Turbo | 0-10 | 8 (o'zgarmas) |
+| SDXL, SD 1.5 | faqat matndan | 30 |
 
-SDXL uchun misol: `workflows/examples/sdxl_text_to_image.json`. Ishlatish uchun uni `workflows/` ga ko'chiring.
+### Qwen-Image-2.1 fayllari
+
+[Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) dan uchta fayl kerak (jami taxminan 16 GB):
+
+| Fayl | ComfyUI ichidagi papka | Hajmi |
+|---|---|---|
+| `qwen_image_2.1_int8_convrot.safetensors` yoki `qwen_image_2.1_turbo_int8_convrot.safetensors` | `models/diffusion_models` | 6,8 GB |
+| `qwen3vl_8b_int8_convrot.safetensors` | `models/text_encoders` | 8,7 GB |
+| `qwen_image_2.1_vae_bf16.safetensors` | `models/vae` | 0,6 GB |
+
+ComfyUI yangi bo'lishi kerak (`TextEncodeQwenImage21` bloki bor versiya). GGUF fayllar uchun [leejet/ComfyUI-GGUF](https://github.com/leejet/ComfyUI-GGUF) kerak: city96 versiyasi 2.1 ni tanimaydi. GGUF matn kodlovchi yonida `mmproj` fayli ham bo'lsin.
+
+Promptda rasmlarni `image 1`, `image 2` deb yozing. Dastur ularni model tushunadigan `<image1>` ko'rinishiga o'tkazadi. "Avto" o'lchamda natija 1-rasm nisbatini saqlaydi.
+
+### Boshqa modellar
+
+1. Workflow ComfyUI ning o'zida ishlashini tekshiring va **Export (API)** orqali saqlang.
+2. Faylni `workflows/` papkasiga qo'ying. U ro'yxatda alohida model bo'lib chiqadi.
+
+Prompt, rasm, seed, qadam va o'lcham bloklari avtomatik topiladi. Xato topilsa, blok sarlavhasini `PROMPT`, `IMG1` ... `IMG10` yoki `SIZE` qiling.
 
 ## Sozlamalar
 
-`config.json` standart qiymatlarni saqlaydi. O'zingiznikini `%APPDATA%\LocalImageGen\config.json` ga yozing, u ustun turadi. Boshqa joy uchun `IMAGEGEN_CONFIG` o'zgaruvchisida fayl yo'lini bering.
+`config.json` standart qiymatlarni saqlaydi. O'zingiznikini `%APPDATA%\LocalImageGen\config.json` ga yozing, u ustun turadi. ComfyUI topilmasa, `comfy_dir` ga uning papkasini yozish mumkin. Boshqa joy uchun `IMAGEGEN_CONFIG` o'zgaruvchisida fayl yo'lini bering.
 
 | O'zgaruvchi | Vazifasi |
 |---|---|

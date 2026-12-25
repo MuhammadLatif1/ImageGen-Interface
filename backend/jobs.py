@@ -29,6 +29,7 @@ class Job:
     steps: int
     seed: int
     variants: int
+    auto_size: bool = False
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
     status: str = "queued"
     progress: float = 0.0
@@ -80,7 +81,8 @@ class JobQueue:
             if job.cancel.is_set():
                 raise JobCancelled
             job.status = "running"
-            req = GenRequest(job.prompt, job.model, job.width, job.height, job.steps, job.seed + i, job.images)
+            req = GenRequest(job.prompt, job.model, job.width, job.height, job.steps, job.seed + i, job.images,
+                             job.auto_size)
 
             def progress(step: int, total: int, done: int = i) -> None:
                 job.progress = round((done + step / max(1, total)) / job.variants, 4)

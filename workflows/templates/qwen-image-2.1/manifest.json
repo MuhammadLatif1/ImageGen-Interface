@@ -1,0 +1,54 @@
+{
+  "families": [
+    "qwen-image-2.1"
+  ],
+  "steps": 40,
+  "source": "Comfy-Org/workflow_templates image_qwen_image_2_1_*.json",
+  "non_commercial": true,
+  "image_tag": "<image{n}>",
+  "keeps_input_size": true,
+  "model": {
+    "node": "model",
+    "input": "unet_name",
+    "gguf_node": "UnetLoaderGGUF",
+    "kind": "diffusion",
+    "folders": [
+      "diffusion_models",
+      "unet"
+    ]
+  },
+  "roles": {
+    "text_encoder": {
+      "node": "clip",
+      "input": "clip_name",
+      "gguf_node": "CLIPLoaderGGUF",
+      "families": [
+        "qwen3-vl-8b"
+      ],
+      "folders": [
+        "text_encoders",
+        "clip"
+      ],
+      "suggest": "models/text_encoders/qwen3vl_8b_int8_convrot.safetensors"
+    },
+    "vae": {
+      "node": "vae",
+      "input": "vae_name",
+      "families": [
+        "qwen-image-2.1"
+      ],
+      "folders": [
+        "vae"
+      ],
+      "suggest": "models/vae/qwen_image_2.1_vae_bf16.safetensors"
+    }
+  },
+  "edit_latent": {
+    "node": "sample",
+    "input": "latent_image",
+    "link": [
+      "encode",
+      2
+    ]
+  }
+}

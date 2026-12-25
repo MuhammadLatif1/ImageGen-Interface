@@ -59,7 +59,10 @@ class Handler(BaseHTTPRequestHandler):
             srv.graphs.append(json.loads(body)["prompt"])
             if srv.mode == "reject":
                 errors = {"4": {"class_type": "UnetLoaderGGUF", "errors": [{"message": "Value not in list", "details": "x.gguf"}]}}
-                return self.reply({"error": {"message": "Validation failed"}, "node_errors": errors}, 400)
+                return self.reply({"error": {"type": "prompt_outputs_failed_validation", "message": "Validation failed"}, "node_errors": errors}, 400)
+            if srv.mode == "old":
+                extra = {"class_type": "TextEncodeQwenImage21"}
+                return self.reply({"error": {"type": "missing_node_type", "message": "Node not found", "extra_info": extra}}, 400)
             return self.reply({"prompt_id": "p1"})
         self.reply({})
 
@@ -105,7 +108,7 @@ def test_switching_model_frees_memory(engine, fake):
     assert fake.calls.count("/free") == 1
 
 
-@pytest.mark.parametrize("mode,code", [("oom", "out_of_memory"), ("reject", "comfy_rejected"), ("lost", "comfy_lost")])
+@pytest.mark.parametrize("mode,code", [("oom", "out_of_memory"), ("reject", "comfy_rejected"), ("old", "missing_node: TextEncodeQwenImage21"), ("lost", "comfy_lost")])
 def test_errors(engine, fake, mode, code):
     fake.mode = mode
     with pytest.raises(EngineError, match=code):

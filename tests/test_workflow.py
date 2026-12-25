@@ -7,7 +7,7 @@ import workflow
 from config import ROOT
 from engine import EngineError
 
-SDXL = json.loads((ROOT / "workflows/examples/sdxl_text_to_image.json").read_text(encoding="utf-8"))
+SDXL = json.loads((ROOT / "workflows/templates/stable-diffusion/workflow.json").read_text(encoding="utf-8"))
 
 
 def node(cls, title=None, **inputs):
@@ -37,9 +37,9 @@ def test_fills_text_to_image():
     before = copy.deepcopy(SDXL)
     out = fill(SDXL)
     assert SDXL == before
-    assert out["6"]["inputs"]["text"] == "new" and out["7"]["inputs"]["text"] == "blurry, low quality"
-    assert (out["3"]["inputs"]["seed"], out["3"]["inputs"]["steps"]) == (99, 30)
-    assert (out["5"]["inputs"]["width"], out["5"]["inputs"]["height"]) == (768, 1024)
+    assert out["positive"]["inputs"]["text"] == "new" and out["negative"]["inputs"]["text"] == "blurry, low quality"
+    assert (out["sample"]["inputs"]["seed"], out["sample"]["inputs"]["steps"]) == (99, 30)
+    assert (out["latent"]["inputs"]["width"], out["latent"]["inputs"]["height"]) == (768, 1024)
 
 
 def test_images_in_order_and_linked_seed():

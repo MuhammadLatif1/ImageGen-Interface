@@ -1,6 +1,7 @@
 {
   "backend": "comfyui",
   "comfy_url": "http://127.0.0.1:8188",
+  "comfy_dir": "",
   "steps": 40,
   "max_input_side": 1024,
   "default_width": 768,

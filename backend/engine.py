@@ -37,6 +37,7 @@ class GenRequest:
     steps: int
     seed: int
     images: list[Image.Image] = field(default_factory=list)
+    auto_size: bool = False
 
 
 class BaseEngine:
@@ -47,10 +48,17 @@ class BaseEngine:
         raise NotImplementedError
 
     def models(self) -> list[dict]:
-        """[{"id", "name", "min_images", "max_images", "error"}]"""
+        """[{"id", "name", "min_images", "max_images", "error"}]
+
+        Optional keys: "steps" (recommended), "fixed_steps", "size" [w, h], "non_commercial".
+        """
         raise NotImplementedError
 
-    def check(self, model: str, image_count: int) -> None:
+    def annotate(self, items: list[dict]) -> list[dict]:
+        """Add {"runnable", "model", "reason"} to models found on disk; "model" is an id from models()."""
+        return [{**i, "runnable": False, "model": "", "reason": {"code": "mock_mode", "detail": ""}} for i in items]
+
+    def check(self, model: str, image_count: int) -> dict:
         """Raise EngineError if this model cannot run with that many images."""
         info = next((m for m in self.models() if m["id"] == model), None)
         if info is None:
@@ -61,6 +69,7 @@ class BaseEngine:
             raise EngineError("too_few_images", str(info["min_images"]))
         if image_count > info["max_images"]:
             raise EngineError("too_many_images", str(info["max_images"]))
+        return info
 
     def generate(self, req: GenRequest, progress: Progress, cancelled: Cancelled) -> Image.Image:
         raise NotImplementedError
@@ -102,11 +111,11 @@ class MockEngine(BaseEngine):
         return img
 
 
-def make_engine(cfg: dict) -> BaseEngine:
+def make_engine(cfg: dict, library=None) -> BaseEngine:
     if cfg.get("mock"):
         return MockEngine()
     if cfg.get("backend") == "comfyui":
         from comfy_engine import ComfyEngine
 
-        return ComfyEngine(cfg["comfy_url"], cfg["workflow_dir"])
+        return ComfyEngine(cfg["comfy_url"], cfg["workflow_dir"], library, max_side=cfg["max_input_side"])
     raise ValueError(f"Unsupported backend: {cfg.get('backend')!r} (use \"comfyui\")")

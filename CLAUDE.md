@@ -12,14 +12,18 @@ Current state: a working prototype (FastAPI backend + vanilla JS frontend) that 
 
 ```
 backend/app.py            FastAPI server, job queue, API (/api/generate, /api/jobs, /api/gallery, /api/status)
-backend/comfy_engine.py   ComfyUI client: each workflows/*.json is one selectable model
+backend/comfy_engine.py   ComfyUI client: models = templated files found on disk + each workflows/*.json
 backend/workflow.py       finds and fills prompt/image/seed/steps/size nodes in API-format workflows
+backend/library.py        model scanner (ComfyUI, A1111, Ollama, LM Studio, HF cache, custom folders), settings
+backend/headers.py        GGUF/safetensors header readers and family detection
+backend/templates.py      template registry: picks companion files, builds the graph for a found model
 backend/jobs.py           single-worker job queue, results and gallery on disk
 backend/config.py         settings: defaults < config.json < user config; IMAGEGEN_* env vars (TRYON_* aliases)
 backend/engine.py         BaseEngine, MockEngine (no GPU), make_engine()
 frontend/index.html       UI shell + CSS
 frontend/app.js           UI logic, node link drawing, DEMO mode (window.DEMO_MODE)
-workflows/                ComfyUI API-format workflows (user-provided, not committed except examples)
+workflows/                user-provided ComfyUI API-format workflows (not committed)
+workflows/templates/      built-in <family>/manifest.json + workflow.json
 outputs/                  generated images (gitignored)
 config.json               settings
 install.bat / run.bat / run_mock.bat   Windows helpers for the prototype

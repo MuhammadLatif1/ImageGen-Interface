@@ -15,6 +15,8 @@ DEFAULTS = {
     "max_input_side": 1024,
     "default_width": 768,
     "default_height": 1024,
+    "comfy_dir": "",
+    "data_dir": "",
     "output_dir": "outputs",
     "workflow_dir": "workflows",
     "host": "127.0.0.1",
@@ -50,4 +52,5 @@ def load_config() -> dict:
     for key in ("output_dir", "workflow_dir"):
         path = Path(cfg[key]).expanduser()
         cfg[key] = str(path if path.is_absolute() else ROOT / path)
+    cfg["data_dir"] = cfg["data_dir"] or str(user_config_path().parent)
     return cfg

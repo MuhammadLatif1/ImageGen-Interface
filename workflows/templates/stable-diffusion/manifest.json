@@ -1,0 +1,26 @@
+{
+  "families": [
+    "sdxl",
+    "sd15"
+  ],
+  "steps": 30,
+  "sizes": {
+    "sdxl": [
+      1024,
+      1024
+    ],
+    "sd15": [
+      512,
+      512
+    ]
+  },
+  "model": {
+    "node": "model",
+    "input": "ckpt_name",
+    "kind": "checkpoint",
+    "folders": [
+      "checkpoints"
+    ]
+  },
+  "roles": {}
+}

@@ -28,3 +28,6 @@ Output/
 # local config overrides
 config.local.json
 .env
+
+# user workflows (built-in templates are committed)
+/workflows/*.json

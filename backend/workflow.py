@@ -41,6 +41,12 @@ def image_nodes(wf: dict) -> list[str]:
     return sorted((i for i, n in wf.items() if n["class_type"] == "LoadImage"), key=_order)
 
 
+def file_names(wf: dict) -> set[str]:
+    """Base names of model files mentioned in loader nodes."""
+    values = (v for n in wf.values() for v in n["inputs"].values() if isinstance(v, str))
+    return {re.split(r"[\\/]", v)[-1] for v in values if re.search(r"\.(gguf|safetensors|ckpt|pth?|onnx)$", v, re.I)}
+
+
 def _optional_input(node: dict, name: str) -> bool:
     cls = node["class_type"]
     return (

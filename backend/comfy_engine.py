@@ -1,4 +1,4 @@
-"""ComfyUI client. Each workflows/*.json file is offered as one selectable model."""
+"""ComfyUI client. Offers models found on disk that have a template, plus each workflows/*.json file."""
 from __future__ import annotations
 
 import io
@@ -12,6 +12,7 @@ import httpx
 import websocket
 from PIL import Image
 
+import templates
 import workflow
 from engine import BaseEngine, EngineError, GenRequest, JobCancelled
 
@@ -19,12 +20,14 @@ from engine import BaseEngine, EngineError, GenRequest, JobCancelled
 class ComfyEngine(BaseEngine):
     name = "comfyui"
 
-    def __init__(self, url: str, workflow_dir: str, poll: float = 1.0):
+    def __init__(self, url: str, workflow_dir: str, library=None, max_side: int = 1024, poll: float = 1.0):
         parts = urlsplit(url)
         if parts.scheme != "http" or parts.hostname not in {"127.0.0.1", "localhost", "::1"}:
             raise ValueError("comfy_url must be a local http address such as http://127.0.0.1:8188")
         self.url = url.rstrip("/")
         self.dir = Path(workflow_dir)
+        self.library = library
+        self.max_side = max_side
         self.poll = poll
         self.client_id = uuid.uuid4().hex
         # trust_env=False: a system proxy must never see local traffic
@@ -43,8 +46,30 @@ class ComfyEngine(BaseEngine):
         workflow.validate(wf)
         return wf
 
+    def _found(self) -> list[dict]:
+        return self.library.items if self.library else []
+
+    def annotate(self, items: list[dict]) -> list[dict]:
+        used = {}
+        for path in self.dir.glob("*.json"):
+            try:
+                names = workflow.file_names(self._load(path.stem))
+            except EngineError:
+                continue
+            for name in names:
+                used.setdefault(name, path.stem)
+        out = []
+        for item in items:
+            plan, reason = templates.plan(item, items)
+            stem = used.get(Path(item["path"]).name) if item["source"] == "comfyui" else None
+            main = item["kind"] in ("diffusion", "checkpoint")
+            model = templates.model_id(item) if plan else stem if main and stem else ""
+            out.append({**item, "runnable": bool(model), "model": model, "reason": None if model else reason})
+        return out
+
     def models(self) -> list[dict]:
-        found = []
+        items = self._found()
+        found = [templates.describe(item, plan) for item in items if (plan := templates.plan(item, items)[0])]
         for path in sorted(self.dir.glob("*.json")):
             info = {"id": path.stem, "name": path.stem, "min_images": 0, "max_images": 0, "error": None}
             try:
@@ -77,14 +102,27 @@ class ComfyEngine(BaseEngine):
         self.last_model = model
 
     def _generate(self, req: GenRequest, progress, cancelled) -> Image.Image:
-        wf = self._load(req.model)
+        plan = None
+        if req.model.startswith(templates.PREFIX):
+            items = self._found()
+            item = next((i for i in items if templates.model_id(i) == req.model), None)
+            plan = templates.plan(item, items)[0] if item else None
+            if plan is None:
+                raise EngineError("unknown_model", req.model)
+            wf = templates.build(plan, edit=req.auto_size and bool(req.images))
+        else:
+            wf = self._load(req.model)
+        keep_size = plan and plan["manifest"].get("keeps_input_size")
+        prompt = templates.tag_images(req.prompt, plan, len(req.images))
         self._free_previous(req.model)
-        names = [self._upload(img) for img in req.images]
-        graph = workflow.fill(wf, req.prompt, names, req.seed, req.steps, req.width, req.height)
+        names = [self._upload(img if keep_size else _shrink(img, self.max_side)) for img in req.images]
+        graph = workflow.fill(wf, prompt, names, req.seed, req.steps, req.width, req.height)
         sock = self._connect()
         try:
             res = self.http.post("/prompt", json={"prompt": graph, "client_id": self.client_id})
             if res.status_code == 400:
+                if missing := _missing_node(res):
+                    raise EngineError("missing_node", missing)
                 raise EngineError("comfy_rejected", _rejection(res))
             res.raise_for_status()
             entry = self._wait(res.json()["prompt_id"], sock, progress, cancelled)
@@ -175,6 +213,22 @@ class ComfyEngine(BaseEngine):
         return img
 
 
+def _shrink(img: Image.Image, side: int) -> Image.Image:
+    small = img.copy()
+    small.thumbnail((side, side), Image.Resampling.LANCZOS)
+    return small
+
+
+def _missing_node(res: httpx.Response) -> str:
+    try:
+        error = res.json()["error"]
+        if error["type"] != "missing_node_type":
+            return ""
+        return str((error.get("extra_info") or {}).get("class_type") or error.get("message"))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return ""
+
+
 def _rejection(res: httpx.Response) -> str:
     try:
         body = res.json()
@@ -196,5 +250,7 @@ def _raise_on_error(entry: dict) -> None:
         if kind == "execution_error":
             text = str(data.get("exception_message", ""))
             memory = "out of memory" in text.lower() or "OutOfMemory" in str(data.get("exception_type"))
+            if "architecture type in GGUF" in text or "requires a matching mmproj" in text:
+                raise EngineError("gguf_unsupported", text.strip()[:300])
             raise EngineError("out_of_memory" if memory else "comfy_error", text.strip()[:1000])
     raise EngineError("comfy_error")

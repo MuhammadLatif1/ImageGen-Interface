@@ -1,0 +1,20 @@
+{
+  "model": {"class_type": "UNETLoader", "inputs": {"unet_name": "", "weight_dtype": "default"}},
+  "clip": {"class_type": "CLIPLoader", "inputs": {"clip_name": "", "type": "qwen_image", "device": "default"}},
+  "vae": {"class_type": "VAELoader", "inputs": {"vae_name": ""}},
+  "img1": {"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "IMG1"}},
+  "img2": {"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "IMG2"}},
+  "img3": {"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "IMG3"}},
+  "img4": {"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "IMG4"}},
+  "img5": {"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "IMG5"}},
+  "img6": {"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "IMG6"}},
+  "img7": {"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "IMG7"}},
+  "img8": {"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "IMG8"}},
+  "img9": {"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "IMG9"}},
+  "img10": {"class_type": "LoadImage", "inputs": {"image": ""}, "_meta": {"title": "IMG10"}},
+  "encode": {"class_type": "TextEncodeQwenImage21", "inputs": {"clip": ["clip", 0], "vae": ["vae", 0], "prompt": "", "negative_prompt": "", "resolution": 1024, "images.image_1": ["img1", 0], "images.image_2": ["img2", 0], "images.image_3": ["img3", 0], "images.image_4": ["img4", 0], "images.image_5": ["img5", 0], "images.image_6": ["img6", 0], "images.image_7": ["img7", 0], "images.image_8": ["img8", 0], "images.image_9": ["img9", 0], "images.image_10": ["img10", 0]}, "_meta": {"title": "PROMPT"}},
+  "latent": {"class_type": "EmptyLatentImage", "inputs": {"width": 1024, "height": 1024, "batch_size": 1}, "_meta": {"title": "SIZE"}},
+  "sample": {"class_type": "KSampler", "inputs": {"model": ["model", 0], "positive": ["encode", 0], "negative": ["encode", 1], "latent_image": ["latent", 0], "seed": 0, "steps": 40, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
+  "decode": {"class_type": "VAEDecode", "inputs": {"samples": ["sample", 0], "vae": ["vae", 0]}},
+  "save": {"class_type": "SaveImage", "inputs": {"filename_prefix": "imagegen", "images": ["decode", 0]}}
+}

@@ -7,7 +7,9 @@ Quyidagilar haqiqiy ComfyUI va videokarta bilan hali sinalmagan.
 | 1 | `install.bat`, keyin `run_mock.bat` | Brauzer ochiladi, soxta rasm yaratiladi |
 | 2 | ComfyUI yopiq holda `run.bat` | Yuqorida "ComfyUI ishlamayapti" yozuvi |
 | 3 | ComfyUI ni ishga tushiring | 5 soniyada holat "Tayyor" bo'ladi |
-| 4 | API workflowni `workflows/` ga qo'ying | Model ro'yxatda chiqadi, rasm soni to'g'ri |
+| 4 | "Modellar" oynasini oching | Barcha modellar topiladi, turi, hajmi va joyi to'g'ri |
+| 4a | Qwen-Image-2.1 ning uchta faylini qo'ying, "Qayta qidirish" | Model tanlanadigan bo'ladi, qadamlar 40 (Turbo: 8) |
+| 4b | "Papkada ko'rsatish" | Explorer faylni belgilab ochadi |
 | 5 | Rasmsiz yarating (512 × 512) | Foiz oshadi, rasm chiqadi |
 | 6 | 1 ta, keyin 2 ta rasm bilan yarating | Natija rasmlarga va promptga mos |
 | 7 | Yaratish paytida "Bekor qilish" | ComfyUI ham to'xtaydi |
