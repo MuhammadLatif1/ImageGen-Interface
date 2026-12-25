@@ -85,6 +85,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: LocalImageGen-Setup
-      - run: gh release create "$GITHUB_REF_NAME" LocalImageGen-Setup.exe --repo "$GITHUB_REPOSITORY" --title "Local ImageGen $GITHUB_REF_NAME" --generate-notes
+      # The release may already exist: publishing one on the website creates the tag that starts this
+      - run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Local ImageGen $GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" LocalImageGen-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
