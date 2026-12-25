@@ -1,0 +1,90 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+    branches: ["**"]
+    paths: ["packaging/**", "backend/**", "frontend/**", "workflows/templates/**", "requirements.txt", ".github/workflows/windows.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+defaults:
+  run:
+    shell: pwsh
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+      IMAGEGEN_TEST_LOG: ${{ github.workspace }}\check.txt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            packaging/requirements-build.txt
+      - run: pip install -r requirements.txt -r packaging/requirements-build.txt pytest
+      - name: Tests on Windows
+        run: pytest -q
+      - name: Build the app
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          python packaging/make_icon.py build/icon.ico
+          if ($LASTEXITCODE) { exit 1 }
+          pyinstaller --noconfirm packaging/LocalImageGen.spec
+          exit $LASTEXITCODE
+      - name: Build the installer
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "0.0.$env:GITHUB_RUN_NUMBER" }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --version=6.7.1 -y --no-progress }
+          & $iscc "/DAppVersion=$version" packaging\installer.iss
+          exit $LASTEXITCODE
+      - name: Install, check and uninstall
+        run: |
+          function Run($file, $arguments) {
+            $p = Start-Process $file -ArgumentList $arguments -PassThru
+            if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "$file $arguments timed out" }
+            return $p.ExitCode
+          }
+          $dir = "$env:LOCALAPPDATA\Programs\LocalImageGen"
+          if (Run "dist\LocalImageGen-Setup.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART") { throw "install failed" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Local ImageGen.lnk")) { throw "no Start Menu shortcut" }
+          foreach ($check in "--selftest", "--windowtest") {
+            Remove-Item $env:IMAGEGEN_TEST_LOG -ErrorAction Ignore
+            $code = Run "$dir\LocalImageGen.exe" $check
+            Write-Host "$check -> $code"
+            Get-Content $env:IMAGEGEN_TEST_LOG -ErrorAction Ignore
+            if ($code) { throw "$check failed" }
+          }
+          if (Run "$dir\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART") { throw "uninstall failed" }
+          Start-Sleep 3
+          if (Test-Path "$dir\LocalImageGen.exe") { throw "files left after uninstall" }
+          Get-Item dist\LocalImageGen-Setup.exe | ForEach-Object { "Size: {0:N1} MB" -f ($_.Length / 1MB) }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalImageGen-Setup
+          path: dist/LocalImageGen-Setup.exe
+          if-no-files-found: error
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: LocalImageGen-Setup
+      - run: gh release create "$GITHUB_REF_NAME" LocalImageGen-Setup.exe --repo "$GITHUB_REPOSITORY" --title "Local ImageGen $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -59,6 +59,7 @@ def create_app(cfg: dict, engine: BaseEngine | None = None, library: ModelLibrar
     engine = engine or make_engine(cfg, library)
     app.state.library = library
     jobs = JobQueue(engine, cfg["output_dir"])
+    app.state.jobs = jobs
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):

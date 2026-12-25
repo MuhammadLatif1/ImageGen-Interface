@@ -6,7 +6,9 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+FROZEN = bool(getattr(sys, "frozen", False))  # running as the installed exe
+# Program files: the repository, or PyInstaller's bundle folder
+ROOT = Path(sys._MEIPASS) if FROZEN else Path(__file__).resolve().parent.parent
 
 DEFAULTS = {
     "backend": "comfyui",
@@ -41,6 +43,17 @@ def user_config_path() -> Path:
     return Path(base) / "LocalImageGen" / "config.json"
 
 
+def pictures_dir() -> Path:
+    """The user's Pictures folder, which OneDrive or the user may have moved."""
+    if sys.platform == "win32":
+        import ctypes
+
+        buffer = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 0x27, None, 0, buffer) == 0 and buffer.value:
+            return Path(buffer.value)
+    return Path.home() / "Pictures"
+
+
 def load_config() -> dict:
     cfg = dict(DEFAULTS)
     for path in (ROOT / "config.json", user_config_path()):
@@ -49,8 +62,13 @@ def load_config() -> dict:
             cfg.update(json.loads(path.read_text(encoding="utf-8-sig")))
     if env_flag("MOCK"):
         cfg["mock"] = True
+    cfg["data_dir"] = cfg["data_dir"] or str(user_config_path().parent)
+    # The installed app must not write next to the exe
+    base = Path(cfg["data_dir"]) if FROZEN else ROOT
+    if FROZEN and cfg["output_dir"] == DEFAULTS["output_dir"]:
+        cfg["output_dir"] = str(pictures_dir() / "LocalImageGen")
     for key in ("output_dir", "workflow_dir"):
         path = Path(cfg[key]).expanduser()
-        cfg[key] = str(path if path.is_absolute() else ROOT / path)
-    cfg["data_dir"] = cfg["data_dir"] or str(user_config_path().parent)
+        cfg[key] = str(path if path.is_absolute() else base / path)
+    Path(cfg["workflow_dir"]).mkdir(parents=True, exist_ok=True)
     return cfg
