@@ -27,10 +27,11 @@ def make_library(tmp_path, home, monkeypatch):
 
 @pytest.fixture
 def make_client(tmp_path, make_library):
-    def make(engine=None, library=None):
-        cfg = {**DEFAULTS, "output_dir": str(tmp_path / "chiqish rasmlar ў")}
+    def make(engine=None, library=None, chat=None):
+        cfg = {**DEFAULTS, "data_dir": str(tmp_path / "data"), "ollama_url": "http://127.0.0.1:9",
+               "lmstudio_url": "http://127.0.0.1:9", "output_dir": str(tmp_path / "chiqish rasmlar ў")}
         library = library or make_library()
-        app = create_app(cfg, engine or MockEngine(step_delay=0), library)
+        app = create_app(cfg, engine or MockEngine(step_delay=0), library, chat)
         return TestClient(app, base_url="http://127.0.0.1:7860")
 
     return make

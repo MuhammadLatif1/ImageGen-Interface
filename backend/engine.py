@@ -74,6 +74,9 @@ class BaseEngine:
     def generate(self, req: GenRequest, progress: Progress, cancelled: Cancelled) -> Image.Image:
         raise NotImplementedError
 
+    def release(self) -> None:
+        """Free the video memory for a chat model."""
+
 
 class MockEngine(BaseEngine):
     name = "mock"

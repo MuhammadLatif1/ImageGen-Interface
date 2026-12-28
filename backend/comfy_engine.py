@@ -101,6 +101,14 @@ class ComfyEngine(BaseEngine):
             self.http.post("/free", json={"unload_models": True, "free_memory": True})
         self.last_model = model
 
+    def release(self) -> None:
+        if self.last_model is not None:
+            self.last_model = None
+            try:
+                self.http.post("/free", json={"unload_models": True, "free_memory": True}, timeout=10)
+            except httpx.HTTPError:
+                pass  # ComfyUI was closed, so its memory is free already
+
     def _generate(self, req: GenRequest, progress, cancelled) -> Image.Image:
         plan = None
         if req.model.startswith(templates.PREFIX):

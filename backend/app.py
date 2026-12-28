@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from chat import MAX_IMAGES as MAX_CHAT_IMAGES, MAX_SIDE as CHAT_SIDE, ChatService, make_chat
 from config import ROOT, env_flag, load_config
 from engine import BaseEngine, EngineError, make_engine
 from jobs import Job, JobQueue
@@ -41,6 +42,16 @@ def read_image(data: bytes, max_side: int) -> Image.Image:
     return img
 
 
+def read_uploads(uploads: list[UploadFile], max_side: int) -> list[Image.Image]:
+    pictures = []
+    for upload in uploads:
+        data = upload.file.read(MAX_UPLOAD + 1)
+        if len(data) > MAX_UPLOAD:
+            raise EngineError("image_too_big")
+        pictures.append(read_image(data, max_side))
+    return pictures
+
+
 def fit_size(img: Image.Image, max_side: int) -> tuple[int, int]:
     """Output size with the proportions of `img`: longest side max_side, multiples of 32."""
     scale = max_side / max(img.size)
@@ -53,13 +64,16 @@ def reveal(path: str) -> None:
     subprocess.Popen(f'explorer /select,"{path}"')
 
 
-def create_app(cfg: dict, engine: BaseEngine | None = None, library: ModelLibrary | None = None) -> FastAPI:
+def create_app(cfg: dict, engine: BaseEngine | None = None, library: ModelLibrary | None = None,
+               chat: ChatService | None = None) -> FastAPI:
     app = FastAPI(title="Local ImageGen", docs_url=None, redoc_url=None, openapi_url=None)
-    library = library or ModelLibrary(cfg["data_dir"], cfg["comfy_dir"])
+    library = library or ModelLibrary(cfg["data_dir"], cfg["comfy_dir"], ollama_url=cfg["ollama_url"])
     engine = engine or make_engine(cfg, library)
     app.state.library = library
     jobs = JobQueue(engine, cfg["output_dir"])
     app.state.jobs = jobs
+    chat = chat or make_chat(cfg, engine.release)
+    app.state.chat = chat
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -119,17 +133,15 @@ def create_app(cfg: dict, engine: BaseEngine | None = None, library: ModelLibrar
         info = engine.check(model, len(images))
         steps = info.get("fixed_steps") or steps or info.get("steps") or cfg["steps"]
 
-        pictures = []
-        for upload in images:
-            data = upload.file.read(MAX_UPLOAD + 1)
-            if len(data) > MAX_UPLOAD:
-                raise EngineError("image_too_big")
-            pictures.append(read_image(data, MAX_INPUT_SIDE))
+        if chat.busy():
+            raise EngineError("chat_busy")
+        pictures = read_uploads(images, MAX_INPUT_SIDE)
         if auto:
             width, height = (
                 fit_size(pictures[0], cfg["max_input_side"]) if pictures
                 else info.get("size") or (cfg["default_width"], cfg["default_height"])
             )
+        chat.unload()  # the image model needs the video memory
         return jobs.submit(Job(
             prompt=prompt.strip(), model=model, images=pictures, width=width, height=height, steps=steps,
             seed=int(seed) if seed else random.randrange(MAX_SEED), variants=variants, auto_size=auto,
@@ -196,6 +208,58 @@ def create_app(cfg: dict, engine: BaseEngine | None = None, library: ModelLibrar
             raise EngineError("unknown_model")
         reveal(item["path"])
         return {}
+
+    # ---- chat ----
+    def not_generating() -> None:
+        if jobs.active():
+            raise EngineError("image_busy")
+
+    @app.get("/api/chat/models")
+    def chat_models():
+        return chat.models()
+
+    @app.get("/api/chats")
+    def chats():
+        return chat.list()
+
+    @app.post("/api/chats/send")
+    def chat_send(chat_id: str = Form(""), model: str = Form(""), text: str = Form(""),
+                  images: list[UploadFile] = File([])):
+        not_generating()
+        if len(images) > MAX_CHAT_IMAGES:
+            raise EngineError("too_many_images", str(MAX_CHAT_IMAGES))
+        return chat.send(chat_id, model, text, read_uploads(images, CHAT_SIDE))
+
+    @app.get("/api/chats/{chat_id}")
+    def chat_get(chat_id: str):
+        return chat.get(chat_id)
+
+    @app.delete("/api/chats/{chat_id}")
+    def chat_delete(chat_id: str):
+        chat.delete(chat_id)
+        return {}
+
+    @app.post("/api/chats/{chat_id}/retry")
+    def chat_retry(chat_id: str, model: str = Body(embed=True)):
+        not_generating()
+        return chat.retry(chat_id, model)
+
+    @app.post("/api/chats/{chat_id}/stop")
+    def chat_stop(chat_id: str):
+        chat.stop(chat_id)
+        return chat.get(chat_id)
+
+    @app.post("/api/chats/{chat_id}/rename")
+    def chat_rename(chat_id: str, title: str = Body(embed=True)):
+        chat.rename(chat_id, title)
+        return {}
+
+    @app.get("/api/chats/{chat_id}/images/{name}")
+    def chat_image(chat_id: str, name: str):
+        path = chat.image_path(chat_id, name)
+        if path is None:
+            return JSONResponse({"error": {"code": "not_found", "detail": ""}}, 404)
+        return FileResponse(path, media_type="image/jpeg")
 
     @app.get("/api/gallery")
     def gallery():

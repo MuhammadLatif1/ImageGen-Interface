@@ -82,6 +82,7 @@ class Server:
     def stop(self) -> None:
         """Cancel running work first, so ComfyUI does not keep generating for a closed app."""
         self.app.state.library.cancel()
+        self.app.state.chat.stop()
         jobs = self.app.state.jobs
         for job in jobs.active():
             job.cancel.set()

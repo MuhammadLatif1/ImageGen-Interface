@@ -13,6 +13,9 @@ ROOT = Path(sys._MEIPASS) if FROZEN else Path(__file__).resolve().parent.parent
 DEFAULTS = {
     "backend": "comfyui",
     "comfy_url": "http://127.0.0.1:8188",
+    "ollama_url": "http://127.0.0.1:11434",
+    "lmstudio_url": "http://127.0.0.1:1234",
+    "chat_context": 8192,  # tokens of conversation an Ollama model remembers; more needs more video memory
     "steps": 40,
     "max_input_side": 1024,
     "default_width": 768,
